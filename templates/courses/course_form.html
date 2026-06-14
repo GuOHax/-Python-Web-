@@ -1,0 +1,268 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ action }}{% endblock %}
+{% block extra_css %}
+<style>
+.mc-course-form .form-section {
+  border: 1px solid var(--mc-border);
+  border-radius: var(--mc-radius);
+  padding: 1.4rem 1.6rem;
+  margin-bottom: 1.2rem;
+  background: var(--mc-surface);
+}
+.mc-course-form .section-title {
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  color: var(--mc-primary);
+  font-family: var(--font-mono);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.mc-course-form .section-title::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--mc-border);
+}
+.mc-course-form .form-control,
+.mc-course-form .form-select {
+  background: var(--mc-card);
+  border: 1px solid var(--mc-border);
+  color: var(--mc-text);
+  border-radius: 8px;
+  padding: .55rem .9rem;
+  font-size: .92rem;
+  transition: border-color .2s, box-shadow .2s;
+}
+.mc-course-form .form-control:focus,
+.mc-course-form .form-select:focus {
+  background: var(--mc-card);
+  border-color: var(--mc-primary);
+  color: var(--mc-text);
+  box-shadow: 0 0 0 3px rgba(200,168,75,.18);
+  outline: none;
+}
+.mc-course-form textarea.form-control {
+  min-height: 110px;
+  resize: vertical;
+  line-height: 1.7;
+}
+.mc-course-form .form-label {
+  color: var(--mc-text-muted);
+  font-size: .85rem;
+  margin-bottom: .35rem;
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+}
+.mc-course-form .form-text {
+  color: var(--mc-text-muted);
+  font-size: .78rem;
+  margin-top: .3rem;
+}
+.mc-course-form input[type=file].form-control {
+  padding: .4rem .7rem;
+  cursor: pointer;
+}
+.mc-course-form input[type=file].form-control::-webkit-file-upload-button {
+  background: var(--mc-border);
+  border: none;
+  color: var(--mc-text);
+  border-radius: 5px;
+  padding: .25rem .7rem;
+  margin-right: .7rem;
+  cursor: pointer;
+  font-size: .83rem;
+  transition: background .2s;
+}
+.mc-course-form input[type=file].form-control::-webkit-file-upload-button:hover {
+  background: var(--mc-primary);
+  color: #0f1a14;
+}
+.mc-video-type-toggle {
+  display: flex;
+  gap: .5rem;
+  margin-bottom: .8rem;
+}
+.mc-video-type-toggle label {
+  flex: 1;
+  text-align: center;
+  padding: .5rem;
+  border: 1px solid var(--mc-border);
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--mc-text-muted);
+  font-size: .88rem;
+  transition: all .2s;
+}
+.mc-video-type-toggle input:checked + label {
+  border-color: var(--mc-primary);
+  color: var(--mc-primary);
+  background: rgba(200,168,75,.08);
+}
+.mc-video-type-toggle input { display: none; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:780px;">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <div style="width:42px;height:42px;background:rgba(200,168,75,.12);border-radius:10px;display:flex;align-items:center;justify-content:center;">
+      <i class="bi bi-camera-video-fill" style="color:var(--mc-primary);font-size:1.2rem;"></i>
+    </div>
+    <div>
+      <h4 style="color:var(--mc-text);margin:0;">{{ action }}</h4>
+      <div style="color:var(--mc-text-muted);font-size:.83rem;">填写微课信息后保存为草稿，审核通过后发布</div>
+    </div>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" class="mc-course-form" id="course-form">
+    {% csrf_token %}
+
+    <!-- 基本信息 -->
+    <div class="form-section">
+      <div class="section-title"><i class="bi bi-info-circle"></i> 基本信息</div>
+      <div class="mb-3">
+        <label class="form-label"><i class="bi bi-type"></i> 微课标题 <span style="color:var(--mc-red);">*</span></label>
+        {{ form.title }}
+        {% for err in form.title.errors %}<div class="text-danger" style="font-size:.82rem;margin-top:.3rem;">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="mb-3">
+        <label class="form-label"><i class="bi bi-text-paragraph"></i> 微课简介 <span style="color:var(--mc-red);">*</span></label>
+        {{ form.description }}
+        {% for err in form.description.errors %}<div class="text-danger" style="font-size:.82rem;margin-top:.3rem;">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label"><i class="bi bi-folder2"></i> 所属分类</label>
+          {{ form.category }}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label"><i class="bi bi-collection"></i> 所属章节</label>
+          {{ form.chapter }}
+        </div>
+      </div>
+    </div>
+
+    <!-- 封面与标签 -->
+    <div class="form-section">
+      <div class="section-title"><i class="bi bi-image"></i> 封面与标签</div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label"><i class="bi bi-card-image"></i> 封面图片</label>
+          {{ form.cover }}
+          <div class="form-text">支持 JPG/PNG/WebP，建议 16:9 比例</div>
+          {% for err in form.cover.errors %}<div class="text-danger" style="font-size:.82rem;">{{ err }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6">
+          <label class="form-label"><i class="bi bi-tags"></i> 标签</label>
+          {{ form.tags }}
+          <div class="form-text">多个标签用逗号分隔，如：Python,入门,编程</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 视频设置 -->
+    <div class="form-section">
+      <div class="section-title"><i class="bi bi-play-circle"></i> 视频设置</div>
+      <div class="mb-3">
+        <label class="form-label"><i class="bi bi-camera-video"></i> 视频类型</label>
+        <div class="mc-video-type-toggle">
+          {% for val, label in form.video_type.field.choices %}
+          <div>
+            <input type="radio" name="video_type" id="vtype_{{ val }}" value="{{ val }}"
+              {% if form.video_type.value == val %}checked{% elif not form.video_type.value and val == 'upload' %}checked{% endif %}>
+            <label for="vtype_{{ val }}">
+              {% if val == 'upload' %}<i class="bi bi-upload me-1"></i>{% else %}<i class="bi bi-link-45deg me-1"></i>{% endif %}
+              {{ label }}
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div id="upload-section" class="mb-3">
+        <label class="form-label"><i class="bi bi-file-earmark-play"></i> 上传视频文件</label>
+        {{ form.video_file }}
+        <div class="form-text">支持 MP4/AVI/MOV 等格式，最大 500MB</div>
+        {% for err in form.video_file.errors %}<div class="text-danger" style="font-size:.82rem;">{{ err }}</div>{% endfor %}
+      </div>
+      <div id="link-section" class="mb-3" style="display:none;">
+        <label class="form-label"><i class="bi bi-link"></i> 视频外部链接 <span style="color:var(--mc-red);">*</span></label>
+        {{ form.video_url }}
+        <div class="form-text">支持 B站、YouTube 等平台的嵌入链接（iframe src）</div>
+        {% for err in form.video_url.errors %}<div class="text-danger" style="font-size:.82rem;">{{ err }}</div>{% endfor %}
+      </div>
+      <div class="mb-0">
+        <label class="form-label"><i class="bi bi-stopwatch"></i> 视频时长（秒）</label>
+        {{ form.duration }}
+        <div class="form-text">例如：90秒 = 1分30秒，用于进度计算</div>
+      </div>
+    </div>
+
+    <div class="d-flex gap-3 mt-2">
+      <button type="submit" class="mc-btn-primary" style="padding:.6rem 2rem;">
+        <i class="bi bi-check-lg me-1"></i>保存草稿
+      </button>
+      <a href="{% url 'courses:teacher_courses' %}" class="mc-btn-outline" style="padding:.6rem 1.5rem;">取消</a>
+    </div>
+  </form>
+</div>
+
+{% block extra_js %}
+<script>
+// 视频类型切换
+function toggleVideoType() {
+  const selected = document.querySelector('input[name="video_type"]:checked');
+  const val = selected ? selected.value : 'upload';
+  document.getElementById('upload-section').style.display = val === 'upload' ? '' : 'none';
+  document.getElementById('link-section').style.display = val === 'link' ? '' : 'none';
+}
+document.querySelectorAll('input[name="video_type"]').forEach(function(r) {
+  r.addEventListener('change', toggleVideoType);
+});
+toggleVideoType();
+
+// 自动检测上传视频时长
+const videoFileInput = document.getElementById('id_video_file');
+const durationInput = document.getElementById('id_duration');
+if (videoFileInput && durationInput) {
+  videoFileInput.addEventListener('change', function() {
+    const file = this.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const tempVideo = document.createElement('video');
+    tempVideo.preload = 'metadata';
+    tempVideo.src = url;
+    // 显示检测中提示
+    durationInput.placeholder = '检测中...';
+    durationInput.value = '';
+    tempVideo.addEventListener('loadedmetadata', function() {
+      const secs = Math.round(tempVideo.duration);
+      durationInput.value = secs;
+      durationInput.placeholder = '已自动检测';
+      URL.revokeObjectURL(url);
+      // 短暂高亮提示
+      durationInput.style.borderColor = 'var(--mc-accent)';
+      durationInput.style.boxShadow = '0 0 0 3px rgba(76,175,114,.2)';
+      setTimeout(function() {
+        durationInput.style.borderColor = '';
+        durationInput.style.boxShadow = '';
+      }, 2000);
+    });
+    tempVideo.addEventListener('error', function() {
+      durationInput.placeholder = '无法检测，请手动填写（秒）';
+      URL.revokeObjectURL(url);
+    });
+  });
+}
+
+// 给所有表单控件加上样式
+document.querySelectorAll('.mc-course-form input:not([type=radio]):not([type=file]), .mc-course-form select, .mc-course-form textarea').forEach(function(el) {
+  if (!el.classList.contains('form-control') && !el.classList.contains('form-select')) {
+    el.classList.add(el.tagName === 'SELECT' ? 'form-select' : 'form-control');
+  }
+});
+</script>
+{% endblock %}
+{% endblock %}

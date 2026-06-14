@@ -1,0 +1,123 @@
+{% extends 'base/base.html' %}
+{% load quiz_tags %}
+{% block title %}{{ exam.title }} - 作答{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:860px;">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 style="color:var(--mc-text);">{{ exam.title }}</h4>
+    <div id="exam-timer" data-seconds="{{ exam.time_limit_seconds }}" style="cursor:default;font-family:var(--font-mono);font-size:1.1rem;color:var(--mc-text);"></div>
+  </div>
+  <form method="post" id="exam-form">
+    {% csrf_token %}
+    {% for eq in eq_list %}
+    {% with q=eq.question %}
+    <div class="mc-question-card">
+      <div class="mc-question-num">第 {{ forloop.counter }} 题 · {{ q.get_question_type_display }} · {{ eq.score }}分</div>
+      <div class="mc-question-text">{{ q.content }}</div>
+      {% if q.question_type == 'single' or q.question_type == 'judge' %}
+        {% for opt in q.options.all %}
+        <label class="mc-option-label">
+          <input type="radio" name="q_{{ q.pk }}" value="{{ opt.label }}"
+            {% if saved|get_item:q.pk == opt.label %}checked{% endif %}>
+          <strong style="color:var(--mc-primary);margin-right:.4rem;">{{ opt.label }}</strong> {{ opt.content }}
+        </label>
+        {% endfor %}
+      {% elif q.question_type == 'multi' %}
+        {% for opt in q.options.all %}
+        <label class="mc-option-label">
+          <input type="checkbox" name="q_{{ q.pk }}" value="{{ opt.label }}"
+            {% if opt.label in saved|get_item:q.pk %}checked{% endif %}>
+          <strong style="color:var(--mc-primary);margin-right:.4rem;">{{ opt.label }}</strong> {{ opt.content }}
+        </label>
+        {% endfor %}
+      {% else %}
+        <textarea name="q_{{ q.pk }}" rows="4" class="form-control" placeholder="请输入您的答案...">{{ saved|get_item:q.pk }}</textarea>
+      {% endif %}
+    </div>
+    {% endwith %}
+    {% endfor %}
+    <div class="text-center mt-4">
+      <div id="unanswered-warning" style="display:none;background:rgba(224,85,85,.12);border:1px solid var(--mc-red);color:var(--mc-red);border-radius:var(--mc-radius);padding:.75rem 1rem;margin-bottom:1rem;font-size:.92rem;">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i><span id="warning-text"></span>
+      </div>
+      <button type="button" class="mc-btn-primary" style="padding:.7rem 3rem;font-size:1rem;" onclick="checkAndSubmit()">
+        <i class="bi bi-send me-2"></i>提交答卷
+      </button>
+    </div>
+  </form>
+</div>
+{% block extra_js %}
+<script>
+(function() {
+  var el = document.getElementById('exam-timer');
+  if (!el) return;
+  var totalSecs = parseInt(el.dataset.seconds, 10) || 60;
+  var remaining = totalSecs;
+
+  function formatTime(s) {
+    var m = Math.floor(s / 60);
+    var sec = s % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+
+  el.textContent = formatTime(remaining);
+
+  var tick = setInterval(function() {
+    remaining--;
+    el.textContent = formatTime(remaining);
+    if (remaining <= 0) {
+      clearInterval(tick);
+      el.textContent = '00:00';
+      alert('答题时间已到，系统将自动提交答卷。');
+      document.getElementById('exam-form').submit();
+    }
+  }, 1000);
+
+  window.addEventListener('beforeunload', function() {
+    clearInterval(tick);
+  });
+})();
+
+function checkAndSubmit() {
+  const form = document.getElementById('exam-form');
+  const warning = document.getElementById('unanswered-warning');
+  const warningText = document.getElementById('warning-text');
+  const cards = document.querySelectorAll('.mc-question-card');
+  const unanswered = [];
+
+  cards.forEach(function(card, idx) {
+    const inputs = card.querySelectorAll('input[type=radio], input[type=checkbox]');
+    const textarea = card.querySelector('textarea');
+    let answered = false;
+    if (inputs.length > 0) {
+      inputs.forEach(function(inp) { if (inp.checked) answered = true; });
+    } else if (textarea) {
+      answered = textarea.value.trim().length > 0;
+    } else {
+      answered = true;
+    }
+    if (!answered) {
+      unanswered.push(idx + 1);
+      card.style.border = '1px solid var(--mc-red)';
+      card.style.boxShadow = '0 0 0 2px rgba(224,85,85,.2)';
+    } else {
+      card.style.border = '';
+      card.style.boxShadow = '';
+    }
+  });
+
+  if (unanswered.length > 0) {
+    warningText.textContent = '以下题目尚未作答：第 ' + unanswered.join('、') + ' 题，请完成后再提交。';
+    warning.style.display = 'block';
+    warning.scrollIntoView({behavior: 'smooth', block: 'center'});
+    return;
+  }
+
+  warning.style.display = 'none';
+  if (confirm('确认提交答卷？提交后不可修改。')) {
+    form.submit();
+  }
+}
+</script>
+{% endblock %}
+{% endblock %}

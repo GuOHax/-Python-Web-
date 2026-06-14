@@ -1,0 +1,51 @@
+{% extends 'base/base.html' %}
+{% block title %}管理控制台{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h4 style="color:var(--mc-text);margin-bottom:1.5rem;"><i class="bi bi-shield-check me-2" style="color:var(--mc-primary);"></i>管理控制台</h4>
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="mc-stat-box"><div class="num">{{ stats.total_users }}</div><div class="label">总用户数</div></div></div>
+    <div class="col-6 col-md-3"><div class="mc-stat-box"><div class="num">{{ stats.published_courses }}</div><div class="label">已发布微课</div></div></div>
+    <div class="col-6 col-md-3"><div class="mc-stat-box" style="border-color:var(--mc-blue);"><div class="num" style="color:var(--mc-blue);">{{ stats.pending_courses }}</div><div class="label">待审核微课</div></div></div>
+    <div class="col-6 col-md-3"><div class="mc-stat-box"><div class="num">{{ stats.total_study_records }}</div><div class="label">学习记录</div></div></div>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="mc-sidebar">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div class="mc-sidebar-title mb-0"><i class="bi bi-clock-history me-1"></i>待审核微课</div>
+          <a href="{% url 'admin_panel:course_review_list' %}" class="mc-btn-outline" style="font-size:.8rem;padding:.2rem .7rem;">查看全部</a>
+        </div>
+        {% for c in pending_courses %}
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span style="color:var(--mc-text);font-size:.9rem;">{{ c.title|truncatechars:30 }}</span>
+          <a href="{% url 'admin_panel:course_review' c.pk %}" class="mc-btn-primary" style="font-size:.78rem;padding:.2rem .7rem;">审核</a>
+        </div>
+        {% empty %}<p style="color:var(--mc-text-muted);font-size:.88rem;">暂无待审核微课</p>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="mc-sidebar">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div class="mc-sidebar-title mb-0"><i class="bi bi-people me-1"></i>最新用户</div>
+          <a href="{% url 'admin_panel:user_list' %}" class="mc-btn-outline" style="font-size:.8rem;padding:.2rem .7rem;">管理</a>
+        </div>
+        {% for u in recent_users %}
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span style="color:var(--mc-text);font-size:.9rem;">{{ u.username }}</span>
+          <span class="mc-role-badge mc-role-{{ u.role }}">{{ u.get_role_display }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="row g-3 mt-2">
+    <div class="col-6 col-md-3"><a href="{% url 'admin_panel:user_list' %}" class="mc-card p-3 text-center text-decoration-none d-block"><i class="bi bi-people-fill" style="font-size:1.8rem;color:var(--mc-primary);"></i><div style="margin-top:.4rem;font-size:.88rem;">用户管理</div></a></div>
+    <div class="col-6 col-md-3"><a href="{% url 'admin_panel:category_list' %}" class="mc-card p-3 text-center text-decoration-none d-block"><i class="bi bi-grid" style="font-size:1.8rem;color:var(--mc-primary);"></i><div style="margin-top:.4rem;font-size:.88rem;">分类管理</div></a></div>
+    <div class="col-6 col-md-3"><a href="{% url 'admin_panel:course_review_list' %}" class="mc-card p-3 text-center text-decoration-none d-block"><i class="bi bi-check2-circle" style="font-size:1.8rem;color:var(--mc-primary);"></i><div style="margin-top:.4rem;font-size:.88rem;">微课审核</div></a></div>
+    <div class="col-6 col-md-3"><a href="{% url 'admin_panel:stats_overview' %}" class="mc-card p-3 text-center text-decoration-none d-block"><i class="bi bi-bar-chart-line" style="font-size:1.8rem;color:var(--mc-primary);"></i><div style="margin-top:.4rem;font-size:.88rem;">数据统计</div></a></div>
+    <div class="col-6 col-md-3"><a href="{% url 'admin_panel:study_record_list' %}" class="mc-card p-3 text-center text-decoration-none d-block"><i class="bi bi-journal-bookmark-fill" style="font-size:1.8rem;color:var(--mc-primary);"></i><div style="margin-top:.4rem;font-size:.88rem;">学习记录</div></a></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ action }}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:680px;">
+
+  <!-- 页头 -->
+  <div style="display:flex;align-items:center;gap:1rem;margin-bottom:2rem;">
+    <div style="width:46px;height:46px;background:rgba(200,168,75,.12);border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+      <i class="bi bi-journal-plus" style="color:var(--mc-primary);font-size:1.25rem;"></i>
+    </div>
+    <div>
+      <h4 style="color:var(--mc-text);margin:0;line-height:1.3;">{{ action }}</h4>
+      <p style="color:var(--mc-text-muted);font-size:.83rem;margin:0;">填写基本信息，保存后进入组卷流程</p>
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+
+    <!-- 卡片1：基本信息 -->
+    <div class="mc-form-card mb-3">
+      <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mc-text-muted);font-family:var(--font-mono);margin-bottom:1.2rem;">
+        <i class="bi bi-info-circle me-1"></i>基本信息
+      </div>
+
+      <div class="mb-3">
+        <label style="display:block;font-size:.84rem;color:var(--mc-text-muted);margin-bottom:.4rem;">
+          测验标题<span style="color:var(--mc-red);margin-left:2px;">*</span>
+        </label>
+        {{ form.title }}
+        {% for e in form.title.errors %}<div style="color:var(--mc-red);font-size:.8rem;margin-top:.3rem;">{{ e }}</div>{% endfor %}
+      </div>
+
+      <div class="mb-3">
+        <label style="display:block;font-size:.84rem;color:var(--mc-text-muted);margin-bottom:.4rem;">测验说明</label>
+        {{ form.description }}
+      </div>
+
+      <div>
+        <label style="display:block;font-size:.84rem;color:var(--mc-text-muted);margin-bottom:.4rem;">
+          <i class="bi bi-collection-play me-1"></i>关联课程<span style="color:var(--mc-text-muted);font-size:.76rem;margin-left:.4rem;">（可选）</span>
+        </label>
+        {{ form.related_course }}
+      </div>
+    </div>
+
+    <!-- 卡片2：考试设置 -->
+    <div class="mc-form-card mb-3">
+      <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mc-text-muted);font-family:var(--font-mono);margin-bottom:1.2rem;">
+        <i class="bi bi-sliders me-1"></i>考试设置
+      </div>
+      <div class="row g-3">
+        <div class="col-6">
+          <label style="display:block;font-size:.84rem;color:var(--mc-text-muted);margin-bottom:.4rem;">
+            <i class="bi bi-clock me-1"></i>时间限制（分钟）
+          </label>
+          {{ form.time_limit }}
+          {% for e in form.time_limit.errors %}<div style="color:var(--mc-red);font-size:.8rem;margin-top:.3rem;">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-6">
+          <label style="display:block;font-size:.84rem;color:var(--mc-text-muted);margin-bottom:.4rem;">
+            <i class="bi bi-trophy me-1"></i>及格分
+          </label>
+          {{ form.pass_score }}
+          {% for e in form.pass_score.errors %}<div style="color:var(--mc-red);font-size:.8rem;margin-top:.3rem;">{{ e }}</div>{% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <!-- 卡片3：开放时间 -->
+    <div class="mc-form-card mb-4">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem;">
+        <div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--mc-text-muted);font-family:var(--font-mono);">
+          <i class="bi bi-calendar-range me-1"></i>开放时间
+        </div>
+        <span style="font-size:.76rem;color:var(--mc-text-muted);">不填则长期开放</span>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label style="display:block;font-size:.84rem;color:var(--mc-text-muted);margin-bottom:.4rem;">
+            开始时间
+          </label>
+          {{ form.start_time }}
+        </div>
+        <div class="col-md-6">
+          <label style="display:block;font-size:.84rem;color:var(--mc-text-muted);margin-bottom:.4rem;">
+            结束时间
+          </label>
+          {{ form.end_time }}
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:.6rem;">
+      <button type="submit" class="mc-btn-primary" style="padding:.55rem 1.6rem;">
+        <i class="bi bi-arrow-right-circle me-1"></i>保存并进入组卷
+      </button>
+      <a href="{% url 'quiz:exam_list' %}" class="mc-btn-outline" style="padding:.5rem 1.2rem;">取消</a>
+    </div>
+  </form>
+</div>
+
+{% block extra_css %}
+<style>
+.mc-form-card .form-control,
+.mc-form-card .form-select {
+  background: var(--mc-surface) !important;
+  border: 1px solid var(--mc-border) !important;
+  color: var(--mc-text) !important;
+  border-radius: 6px;
+}
+.mc-form-card .form-control:focus,
+.mc-form-card .form-select:focus {
+  border-color: var(--mc-primary) !important;
+  box-shadow: 0 0 0 3px rgba(200,168,75,.18) !important;
+  outline: none;
+}
+.mc-form-card input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  filter: invert(.65) sepia(.2);
+  cursor: pointer;
+}
+</style>
+{% endblock %}
+{% endblock %}

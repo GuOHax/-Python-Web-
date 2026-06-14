@@ -1,0 +1,11 @@
+# 核心依赖
+Django==4.2.7
+Pillow==10.1.0
+django-crispy-forms==2.1
+crispy-bootstrap5==0.7
+django-widget-tweaks==1.5.0
+WhiteNoise==6.6.0
+
+# MySQL驱动（使用MySQL时取消注释，二选一）
+# mysqlclient==2.2.0
+# PyMySQL==1.1.0

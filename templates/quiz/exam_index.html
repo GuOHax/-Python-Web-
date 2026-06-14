@@ -1,0 +1,45 @@
+{% extends 'base/base.html' %}
+{% load quiz_tags %}
+{% block title %}在线测验{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h4 style="color:var(--mc-text);margin-bottom:1.5rem;"><i class="bi bi-pencil-square me-2" style="color:var(--mc-primary);"></i>在线测验</h4>
+  <div class="row g-3">
+    {% for exam in exams %}
+    <div class="col-md-6 col-lg-4">
+      <div class="mc-card p-3">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h6 style="color:var(--mc-text);margin:0;">{{ exam.title }}</h6>
+          {% with rec=my_records|get_item:exam.pk %}
+          {% if rec and rec.status == 'submitted' %}
+          <span style="color:var(--mc-accent);font-size:.8rem;"><i class="bi bi-check-circle me-1"></i>已完成</span>
+          {% elif exam.is_available %}
+          <span style="color:var(--mc-primary);font-size:.8rem;"><i class="bi bi-circle-fill me-1"></i>进行中</span>
+          {% else %}
+          <span style="color:var(--mc-text-muted);font-size:.8rem;">未开放</span>
+          {% endif %}
+          {% endwith %}
+        </div>
+        {% if exam.description %}<p style="color:var(--mc-text-muted);font-size:.85rem;">{{ exam.description|truncatechars:60 }}</p>{% endif %}
+        <div class="mc-card-meta mb-3">
+          <i class="bi bi-clock me-1"></i>{{ exam.time_limit }}分钟
+          · <i class="bi bi-list-ol me-1"></i>{{ exam.examquestion_set.count }}题
+          · 及格{{ exam.pass_score }}分
+        </div>
+        {% with rec=my_records|get_item:exam.pk %}
+        {% if rec and rec.status == 'submitted' %}
+        <a href="{% url 'quiz:exam_result' exam.pk %}" class="mc-btn-outline" style="font-size:.85rem;">查看成绩</a>
+        {% elif exam.is_available %}
+        <a href="{% url 'quiz:exam_take' exam.pk %}" class="mc-btn-primary" style="font-size:.85rem;"><i class="bi bi-play-fill me-1"></i>开始作答</a>
+        {% else %}
+        <button class="mc-btn-outline" disabled style="font-size:.85rem;opacity:.5;">暂未开放</button>
+        {% endif %}
+        {% endwith %}
+      </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center py-5" style="color:var(--mc-text-muted);">暂无可参加的测验</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ course.title }}{% endblock %}
+{% block extra_js %}
+{% if user.is_authenticated and user.is_student %}
+<script>
+(function(){
+  const url = '{% url "courses:update_progress" course.pk %}';
+  const csrf = '{{ csrf_token }}';
+  const courseDuration = {{ course.duration|default:0 }};
+
+  function postProgress(d) {
+    fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+      body: JSON.stringify({duration: d})
+    });
+  }
+
+  {% if course.video_type == 'upload' and course.video_file %}
+  const video = document.querySelector('.mc-video-wrap video');
+  if (video) {
+    let lastReported = 0;
+    video.addEventListener('timeupdate', function() {
+      const d = Math.floor(video.currentTime);
+      if (d - lastReported < 10) return;
+      lastReported = d;
+      postProgress(d);
+    });
+    video.addEventListener('ended', function() {
+      postProgress(Math.floor(video.duration || video.currentTime));
+    });
+    // 实时更新页面上的进度显示
+    video.addEventListener('timeupdate', function() {
+      const cur = Math.floor(video.currentTime);
+      const tot = Math.floor(video.duration) || 0;
+      const el = document.getElementById('video-progress-display');
+      if (!el) return;
+      function fmt(s) {
+        const m = Math.floor(s/60), sec = s%60;
+        return m + ':' + String(sec).padStart(2,'0');
+      }
+      el.textContent = tot > 0 ? fmt(cur) + ' / ' + fmt(tot) : fmt(cur);
+    });
+  }
+  {% else %}
+  let elapsed = 0;
+  const maxDuration = courseDuration > 0 ? courseDuration : 3600;
+  // 进入页面5秒后先上报一次，标记为已访问
+  setTimeout(function() {
+    elapsed = 5;
+    postProgress(5);
+  }, 5000);
+  const timer = setInterval(function() {
+    elapsed += 30;
+    postProgress(Math.min(elapsed, maxDuration));
+    if (elapsed >= maxDuration) clearInterval(timer);
+  }, 30000);
+  window.addEventListener('beforeunload', function() {
+    if (elapsed > 0) postProgress(Math.min(elapsed, maxDuration));
+  });
+  {% endif %}
+})();
+</script>
+{% endif %}
+{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row">
+    <div class="col-lg-8">
+      <div class="mc-video-wrap mb-3">
+        {% if course.video_type == 'upload' and course.video_file %}
+        <video controls controlsList="nodownload" style="width:100%;height:100%;">
+          <source src="{{ course.video_file.url }}">您的浏览器不支持视频播放。
+        </video>
+        {% elif course.video_type == 'link' and course.video_url %}
+        <iframe src="{{ course.video_url }}" allowfullscreen></iframe>
+        {% else %}
+        <div class="d-flex align-items-center justify-content-center" style="height:300px;color:var(--mc-text-muted);font-size:3rem;"><i class="bi bi-play-circle"></i></div>
+        {% endif %}
+      </div>
+      <h2 style="color:var(--mc-text);font-weight:700;">{{ course.title }}</h2>
+      <div class="d-flex flex-wrap gap-2 align-items-center my-2">
+        {% if course.category %}<span class="mc-tag"><i class="bi bi-folder me-1"></i>{{ course.category.name }}</span>{% endif %}
+        {% for tag in course.get_tags_list %}<span class="mc-tag">{{ tag }}</span>{% endfor %}
+        <span style="color:var(--mc-text-muted);font-size:.85rem;"><i class="bi bi-eye me-1"></i>{{ course.view_count }} 次观看</span>
+      </div>
+      <div class="mc-card p-3 mb-3" style="border-left:3px solid var(--mc-primary);">
+        <div style="color:var(--mc-text-muted);font-size:.85rem;margin-bottom:.4rem;">课程简介</div>
+        <p style="color:var(--mc-text);white-space:pre-line;">{{ course.description }}</p>
+      </div>
+      {% if study_record %}
+      <div style="background:rgba(76,175,114,.1);border:1px solid var(--mc-accent);color:var(--mc-accent);border-radius:var(--mc-radius);padding:.75rem 1rem;margin-bottom:1rem;">
+        <i class="bi bi-check-circle me-2"></i>您已学习本课程
+      </div>
+      {% endif %}
+      <div class="mc-section-title mt-4"><i class="bi bi-chat-dots"></i> 学习评论</div>
+      {% if user.is_authenticated %}
+      <form method="post" action="{% url 'courses:add_comment' course.pk %}" class="mc-form-card mb-4">
+        {% csrf_token %}
+        <div class="mb-2">
+          <select name="rating" class="form-select" style="width:auto;background:var(--mc-surface);border-color:var(--mc-border);color:var(--mc-text);">
+            <option value="5">5星</option><option value="4">4星</option><option value="3">3星</option><option value="2">2星</option><option value="1">1星</option>
+          </select>
+        </div>
+        <textarea name="content" rows="3" class="form-control mb-2" placeholder="写下您的学习心得..." required></textarea>
+        <button type="submit" class="mc-btn-primary">提交评论</button>
+      </form>
+      {% endif %}
+      {% for c in comments %}
+      <div class="mc-card p-3 mb-2">
+        <div class="d-flex justify-content-between">
+          <strong style="color:var(--mc-text);">{{ c.user.username }}</strong>
+          <span style="color:var(--mc-primary);">{{ c.rating }}星</span>
+        </div>
+        <p style="color:var(--mc-text-muted);font-size:.9rem;margin-top:.4rem;">{{ c.content }}</p>
+        <div style="font-size:.75rem;color:var(--mc-text-muted);">{{ c.created_at|date:"Y-m-d H:i" }}</div>
+      </div>
+      {% empty %}
+      <p style="color:var(--mc-text-muted);">暂无评论，成为第一个留言的人吧！</p>
+      {% endfor %}
+    </div>
+    <div class="col-lg-4">
+      <div class="mc-sidebar mb-3">
+        <div class="mc-sidebar-title">授课教师</div>
+        <div class="d-flex align-items-center gap-2">
+          <i class="bi bi-person-circle" style="font-size:2rem;color:var(--mc-primary);"></i>
+          <div>
+            <div style="font-weight:600;">{{ course.teacher.first_name|default:course.teacher.username }}</div>
+            {% if course.teacher.bio %}<div style="font-size:.8rem;color:var(--mc-text-muted);">{{ course.teacher.bio|truncatechars:60 }}</div>{% endif %}
+          </div>
+        </div>
+        {% if course.chapter %}
+        <hr style="border-color:var(--mc-border);">
+        <div class="mc-sidebar-title">所属章节</div>
+        <div>{{ course.chapter }}</div>
+        {% endif %}
+        <hr style="border-color:var(--mc-border);">
+        <div class="mc-sidebar-title">发布时间</div>
+        <div style="font-size:.85rem;">{{ course.published_at|date:"Y年m月d日" }}</div>
+      </div>
+      {% if related %}
+      <div class="mc-sidebar">
+        <div class="mc-sidebar-title">相关微课</div>
+        {% for r in related %}
+        <a href="{% url 'courses:course_detail' r.pk %}" class="text-decoration-none d-flex gap-2 mb-2 p-2" style="border-radius:6px;transition:background .15s;" onmouseover="this.style.background='rgba(200,168,75,.06)'" onmouseout="this.style.background=''">
+          <div style="width:60px;height:40px;background:var(--mc-surface);border-radius:4px;display:flex;align-items:center;justify-content:center;color:var(--mc-text-muted);flex-shrink:0;">
+            {% if r.cover %}<img src="{{ r.cover.url }}" style="width:100%;height:100%;object-fit:cover;border-radius:4px;">{% else %}<i class="bi bi-play"></i>{% endif %}
+          </div>
+          <div style="font-size:.85rem;color:var(--mc-text);line-height:1.3;">{{ r.title|truncatechars:30 }}</div>
+        </a>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

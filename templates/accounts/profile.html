@@ -1,0 +1,64 @@
+{% extends 'base/base.html' %}
+{% block title %}个人中心{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:800px;">
+  <div class="mc-form-card mb-4">
+    <div class="d-flex align-items-center gap-4">
+      <div style="font-size:4rem;color:var(--mc-primary);"><i class="bi bi-person-circle"></i></div>
+      <div class="flex-grow-1">
+        <h4 style="color:var(--mc-text);">{{ user.first_name|default:user.username }}</h4>
+        <div><span class="mc-role-badge mc-role-{{ user.role }}">{{ user.get_role_display }}</span></div>
+        <div style="color:var(--mc-text-muted);font-size:.88rem;margin-top:.4rem;">{{ user.email }}</div>
+        {% if user.bio %}<div style="color:var(--mc-text-muted);font-size:.88rem;">{{ user.bio }}</div>{% endif %}
+      </div>
+      <a href="{% url 'accounts:profile_edit' %}" class="mc-btn-outline"><i class="bi bi-pencil me-1"></i>编辑资料</a>
+    </div>
+    <hr style="border-color:var(--mc-border);margin:1rem 0;">
+    <div class="row" style="font-size:.88rem;color:var(--mc-text-muted);">
+      <div class="col-md-4"><i class="bi bi-calendar me-1"></i>注册时间：{{ user.created_at|date:"Y-m-d" }}</div>
+      <div class="col-md-4"><i class="bi bi-telephone me-1"></i>手机：{{ user.phone|default:"未填写" }}</div>
+    </div>
+  </div>
+  {% if is_student %}
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="mc-sidebar">
+        <div class="mc-sidebar-title"><i class="bi bi-journal-play me-1"></i>最近学习</div>
+        {% for rec in study_records %}
+        <a href="{% url 'courses:course_detail' rec.course.pk %}" class="text-decoration-none d-block mb-2" style="color:var(--mc-text);font-size:.9rem;">
+          <i class="bi bi-play-circle me-1" style="color:var(--mc-primary);"></i>{{ rec.course.title|truncatechars:35 }}
+        </a>
+        {% empty %}<p style="color:var(--mc-text-muted);font-size:.88rem;">暂无学习记录</p>
+        {% endfor %}
+        <a href="{% url 'courses:my_study' %}" class="mc-btn-outline mt-2" style="font-size:.82rem;">查看全部</a>
+      </div>
+    </div>
+    <div class="col-md-6">
+      <div class="mc-sidebar">
+        <div class="mc-sidebar-title"><i class="bi bi-award me-1"></i>最近成绩</div>
+        {% for rec in exam_records %}
+        <div class="d-flex justify-content-between mb-2" style="font-size:.9rem;">
+          <span style="color:var(--mc-text);">{{ rec.exam.title|truncatechars:25 }}</span>
+          <span style="font-family:var(--font-mono);color:var(--mc-primary);">{{ rec.score|floatformat:1 }}分</span>
+        </div>
+        {% empty %}<p style="color:var(--mc-text-muted);font-size:.88rem;">暂无测验记录</p>
+        {% endfor %}
+        <a href="{% url 'quiz:my_exams' %}" class="mc-btn-outline mt-2" style="font-size:.82rem;">查看全部</a>
+      </div>
+    </div>
+  </div>
+  {% elif is_teacher %}
+  <div class="mc-sidebar">
+    <div class="mc-sidebar-title"><i class="bi bi-collection me-1"></i>最近微课</div>
+    {% for c in my_courses %}
+    <div class="d-flex justify-content-between mb-2" style="font-size:.9rem;">
+      <span style="color:var(--mc-text);">{{ c.title|truncatechars:30 }}</span>
+      <span class="mc-status mc-status-{{ c.status }}">{{ c.get_status_display }}</span>
+    </div>
+    {% empty %}<p style="color:var(--mc-text-muted);font-size:.88rem;">暂无微课</p>
+    {% endfor %}
+    <a href="{% url 'courses:teacher_courses' %}" class="mc-btn-outline mt-2" style="font-size:.82rem;">管理微课</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,83 @@
+{% extends 'base/base.html' %}
+{% block title %}微课广场{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="row">
+    <!-- 搜索侧边栏 -->
+    <div class="col-lg-3 mb-4">
+      <div class="mc-sidebar">
+        <div class="mc-sidebar-title">筛选 / 搜索</div>
+        <form method="get">
+          <div class="mb-3">
+            <input type="text" name="keyword" class="form-control" placeholder="搜索微课..." value="{{ request.GET.keyword }}" style="background:var(--mc-surface);border-color:var(--mc-border);color:var(--mc-text);">
+          </div>
+          <div class="mb-3">
+            <select name="category" class="form-select" style="background:var(--mc-surface);border-color:var(--mc-border);color:var(--mc-text);">
+              <option value="">全部分类</option>
+              {% for cat in categories %}
+              <option value="{{ cat.pk }}" {% if request.GET.category == cat.pk|stringformat:'s' %}selected{% endif %}>{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="mb-3">
+            <select name="sort" class="form-select" style="background:var(--mc-surface);border-color:var(--mc-border);color:var(--mc-text);">
+              <option value="newest" {% if request.GET.sort != 'popular' %}selected{% endif %}>最新</option>
+              <option value="popular" {% if request.GET.sort == 'popular' %}selected{% endif %}>最热</option>
+            </select>
+          </div>
+          <button type="submit" class="mc-btn-primary w-100"><i class="bi bi-search me-1"></i>搜索</button>
+          <a href="{% url 'courses:course_list' %}" class="mc-btn-outline w-100 mt-2 text-center">重置</a>
+        </form>
+      </div>
+    </div>
+    <!-- 微课列表 -->
+    <div class="col-lg-9">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h4 style="color:var(--mc-text);">微课广场</h4>
+        <span style="color:var(--mc-text-muted);font-size:.85rem;">共 {{ courses.paginator.count }} 门课程</span>
+      </div>
+      <div class="row g-3">
+        {% for course in courses %}
+        <div class="col-6 col-md-4">
+          <a href="{% url 'courses:course_detail' course.pk %}" class="text-decoration-none">
+            <div class="mc-card h-100">
+              {% if course.cover %}
+              <img src="{{ course.cover.url }}" class="mc-card-img" alt="{{ course.title }}">
+              {% else %}
+              <div class="mc-card-img d-flex align-items-center justify-content-center" style="color:var(--mc-text-muted);font-size:3rem;"><i class="bi bi-play-circle"></i></div>
+              {% endif %}
+              <div class="mc-card-body">
+                <div class="mc-card-title">{{ course.title }}</div>
+                {% if course.category %}<div class="mc-tag">{{ course.category.name }}</div>{% endif %}
+                <div class="mc-card-meta mt-1">
+                  <i class="bi bi-person me-1"></i>{{ course.teacher.first_name|default:course.teacher.username }}
+                  <span class="ms-2"><i class="bi bi-eye me-1"></i>{{ course.view_count }}</span>
+                </div>
+              </div>
+            </div>
+          </a>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5" style="color:var(--mc-text-muted);">暂无符合条件的微课</div>
+        {% endfor %}
+      </div>
+      <!-- 分页 -->
+      {% if courses.has_other_pages %}
+      <nav class="mt-4">
+        <ul class="pagination mc-page justify-content-center">
+          {% if courses.has_previous %}
+          <li class="page-item"><a class="page-link" href="?{% if request.GET.keyword %}keyword={{ request.GET.keyword }}&{% endif %}{% if request.GET.category %}category={{ request.GET.category }}&{% endif %}page={{ courses.previous_page_number }}">上一页</a></li>
+          {% endif %}
+          {% for num in courses.paginator.page_range %}
+          <li class="page-item {% if num == courses.number %}active{% endif %}"><a class="page-link" href="?page={{ num }}">{{ num }}</a></li>
+          {% endfor %}
+          {% if courses.has_next %}
+          <li class="page-item"><a class="page-link" href="?page={{ courses.next_page_number }}">下一页</a></li>
+          {% endif %}
+        </ul>
+      </nav>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

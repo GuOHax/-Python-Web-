@@ -1,0 +1,27 @@
+{% extends 'base/base.html' %}
+{% block title %}我的成绩{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h4 style="color:var(--mc-text);margin-bottom:1.5rem;"><i class="bi bi-award me-2" style="color:var(--mc-primary);"></i>我的测验成绩</h4>
+  <div class="mc-form-card p-0">
+    <table class="mc-table">
+      <thead><tr><th>测验名称</th><th>得分</th><th>结果</th><th>提交时间</th><th>操作</th></tr></thead>
+      <tbody>
+      {% for rec in records %}
+      <tr>
+        <td style="color:var(--mc-text);">{{ rec.exam.title }}</td>
+        <td style="font-family:var(--font-mono);font-weight:600;color:{% if rec.score >= rec.exam.pass_score %}var(--mc-accent){% else %}var(--mc-red){% endif %};">
+          {{ rec.score|floatformat:1 }}分
+        </td>
+        <td>{% if rec.score >= rec.exam.pass_score %}<span style="color:var(--mc-accent);">通过</span>{% else %}<span style="color:var(--mc-red);">未通过</span>{% endif %}</td>
+        <td style="color:var(--mc-text-muted);font-size:.85rem;">{{ rec.submitted_at|date:"Y-m-d H:i" }}</td>
+        <td><a href="{% url 'quiz:exam_result' rec.exam.pk %}" class="mc-btn-outline" style="padding:.2rem .7rem;font-size:.82rem;">查看详情</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-center py-4" style="color:var(--mc-text-muted);">暂无测验记录，<a href="{% url 'quiz:exam_index' %}" style="color:var(--mc-primary);">去参加测验</a></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

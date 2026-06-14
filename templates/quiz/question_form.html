@@ -1,0 +1,78 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ action }}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:760px;">
+  <h4 style="color:var(--mc-text);margin-bottom:1.5rem;"><i class="bi bi-question-circle me-2" style="color:var(--mc-primary);"></i>{{ action }}</h4>
+  <form method="post" class="mc-form-card">
+    {% csrf_token %}
+    <div class="mb-3">
+      <label class="form-label">题型 <span style="color:var(--mc-red);">*</span></label>
+      {{ form.question_type }}
+    </div>
+    <div class="mb-3">
+      <label class="form-label">题目内容 <span style="color:var(--mc-red);">*</span></label>
+      {{ form.content }}
+    </div>
+    <div class="row">
+      <div class="col-md-6 mb-3"><label class="form-label">难度</label>{{ form.difficulty }}</div>
+      <div class="col-md-6 mb-3"><label class="form-label">知识点标签</label>{{ form.category_tag }}</div>
+    </div>
+
+    <!-- 单选/多选选项 -->
+    <div id="objective-options">
+      <div class="mc-sidebar mb-3">
+        <div class="mc-sidebar-title">选项设置（勾选正确答案）</div>
+        {% for lbl in 'ABCDEF' %}
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <input type="checkbox" name="correct_options" value="{{ lbl }}" id="chk_{{ lbl }}"
+            {% if question %}{% for opt in question.options.all %}{% if opt.label == lbl and opt.is_correct %}checked{% endif %}{% endfor %}{% endif %}>
+          <label for="chk_{{ lbl }}" style="width:1.5rem;font-weight:600;color:var(--mc-primary);">{{ lbl }}</label>
+          <input type="text" name="option_{{ lbl }}" class="form-control" placeholder="选项{{ lbl }}内容（为空则忽略）"
+            value="{% if question %}{% for opt in question.options.all %}{% if opt.label == lbl %}{{ opt.content }}{% endif %}{% endfor %}{% endif %}">
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- 判断题 -->
+    <div id="judge-options">
+      <div class="mc-sidebar mb-3">
+        <div class="mc-sidebar-title">正确答案</div>
+        <div class="d-flex gap-3">
+          <label class="mc-option-label"><input type="radio" name="judge_correct" value="True"
+            {% if question %}{% for opt in question.options.all %}{% if opt.label == 'A' and opt.is_correct %}checked{% endif %}{% endfor %}{% else %}checked{% endif %}> 正确</label>
+          <label class="mc-option-label"><input type="radio" name="judge_correct" value="False"
+            {% if question %}{% for opt in question.options.all %}{% if opt.label == 'B' and opt.is_correct %}checked{% endif %}{% endfor %}{% endif %}> 错误</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主观题提示 -->
+    <div id="subjective-note">
+      <div class="mc-sidebar mb-3" style="border-color:var(--mc-primary);">
+        <p style="color:var(--mc-text-muted);font-size:.9rem;"><i class="bi bi-info-circle me-1"></i>主观题由学生填写文字答案，教师手动批阅或仅记录提交。</p>
+      </div>
+    </div>
+
+    <div class="mb-3"><label class="form-label">解析（可选）</label>{{ form.explanation }}</div>
+    <div class="d-flex gap-2">
+      <button type="submit" class="mc-btn-primary"><i class="bi bi-check-lg me-1"></i>保存题目</button>
+      <a href="{% url 'quiz:question_list' %}" class="mc-btn-outline">取消</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded',function(){
+  const sel=document.getElementById('id_question_type');
+  function toggle(){
+    const v=sel.value;
+    document.getElementById('objective-options').style.display=(v==='single'||v==='multi')?'':'none';
+    document.getElementById('judge-options').style.display=(v==='judge')?'':'none';
+    document.getElementById('subjective-note').style.display=(v==='subjective')?'':'none';
+  }
+  if(sel){sel.addEventListener('change',toggle);toggle();}
+});
+</script>
+{% endblock %}

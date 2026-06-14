@@ -1,0 +1,350 @@
+{% extends 'base/base.html' %}
+{% load quiz_tags %}
+{% block title %}组卷 - {{ exam.title }}{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <!-- 标题栏 -->
+  <div class="d-flex align-items-flex-start justify-content-between flex-wrap gap-3 mb-4">
+    <div>
+      <h4 style="color:var(--mc-text);margin:0;"><i class="bi bi-ui-checks me-2" style="color:var(--mc-primary);"></i>组卷：{{ exam.title }}</h4>
+      <p style="color:var(--mc-text-muted);font-size:.85rem;margin:.3rem 0 0;">从题库中选择题目，设置各题分值后保存</p>
+    </div>
+    <div style="display:flex;gap:.5rem;align-items:center;">
+      <span id="selectedCount" style="font-family:var(--font-mono);font-size:.85rem;color:var(--mc-primary);background:rgba(200,168,75,.1);padding:.3rem .8rem;border-radius:20px;">已选 0 题</span>
+      <span id="totalScore" style="font-family:var(--font-mono);font-size:.85rem;color:var(--mc-accent);background:rgba(76,175,114,.1);padding:.3rem .8rem;border-radius:20px;">总分 0 分</span>
+    </div>
+  </div>
+
+  <form method="post" id="examForm">
+    {% csrf_token %}
+    <div class="row g-3">
+      <!-- 左侧筛选栏 -->
+      <div class="col-lg-3">
+        <div class="mc-sidebar" style="position:sticky;top:80px;">
+          <div class="mc-sidebar-title"><i class="bi bi-funnel me-1"></i>筛选题目</div>
+
+          <!-- 按题库筛选 -->
+          <div style="margin-bottom:1rem;">
+            <div style="font-size:.78rem;color:var(--mc-text-muted);margin-bottom:.4rem;text-transform:uppercase;letter-spacing:.05em;">按题库</div>
+            <a href="{% url 'quiz:exam_add_questions' exam.pk %}{% if qtype %}?type={{ qtype }}{% endif %}"
+               style="display:block;padding:.35rem .6rem;border-radius:6px;font-size:.85rem;text-decoration:none;margin-bottom:2px;
+               {% if not bank_id %}background:rgba(200,168,75,.12);color:var(--mc-primary);{% else %}color:var(--mc-text-muted);{% endif %}">
+              <i class="bi bi-grid me-1"></i>全部题目
+            </a>
+            {% for bank in banks %}
+            <a href="{% url 'quiz:exam_add_questions' exam.pk %}?bank={{ bank.pk }}{% if qtype %}&amp;type={{ qtype }}{% endif %}"
+               style="display:block;padding:.35rem .6rem;border-radius:6px;font-size:.83rem;text-decoration:none;margin-bottom:2px;
+               {% if bank_id|stringformat:'s' == bank.pk|stringformat:'s' %}background:rgba(200,168,75,.12);color:var(--mc-primary);{% else %}color:var(--mc-text-muted);{% endif %}">
+              <i class="bi bi-archive me-1"></i>{{ bank.name|truncatechars:22 }}
+              <span style="font-family:var(--font-mono);font-size:.7rem;float:right;">{{ bank.question_count }}</span>
+            </a>
+            {% empty %}
+            <div style="color:var(--mc-text-muted);font-size:.82rem;">暂无题库</div>
+            {% endfor %}
+          </div>
+
+          <!-- 按题型筛选 -->
+          <div style="border-top:1px solid var(--mc-border);padding-top:.8rem;">
+            <div style="font-size:.78rem;color:var(--mc-text-muted);margin-bottom:.4rem;text-transform:uppercase;letter-spacing:.05em;">按题型</div>
+            <a href="{% url 'quiz:exam_add_questions' exam.pk %}{% if bank_id %}?bank={{ bank_id }}{% endif %}"
+               style="display:block;padding:.35rem .6rem;border-radius:6px;font-size:.85rem;text-decoration:none;margin-bottom:2px;
+               {% if not qtype %}background:rgba(200,168,75,.12);color:var(--mc-primary);{% else %}color:var(--mc-text-muted);{% endif %}">全部题型</a>
+            {% for val, label in type_choices %}
+            <a href="{% url 'quiz:exam_add_questions' exam.pk %}?{% if bank_id %}bank={{ bank_id }}&amp;{% endif %}type={{ val }}"
+               style="display:block;padding:.35rem .6rem;border-radius:6px;font-size:.83rem;text-decoration:none;margin-bottom:2px;
+               {% if qtype == val %}background:rgba(200,168,75,.12);color:var(--mc-primary);{% else %}color:var(--mc-text-muted);{% endif %}">{{ label }}</a>
+            {% endfor %}
+          </div>
+
+          <!-- 快捷操作 -->
+          <div style="border-top:1px solid var(--mc-border);padding-top:.8rem;margin-top:.8rem;">
+            <button type="button" id="selectAllBtn" class="mc-btn-outline w-100" style="font-size:.82rem;padding:.35rem;">全选当前页</button>
+            <button type="button" id="clearAllBtn" class="mc-btn-outline w-100" style="font-size:.82rem;padding:.35rem;margin-top:.4rem;border-color:var(--mc-red);color:var(--mc-red);">清空已选</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧题目列表 -->
+      <div class="col-lg-9">
+
+        {# ══════════════════════════════════════════════ #}
+        {#  有题目时：渲染已选（顶部） + 未选（底部）  #}
+        {# ══════════════════════════════════════════════ #}
+        {% if selected_grouped or unselected_grouped %}
+
+          {# ── 已选题目（顶部，按题型分组） ── #}
+          {% if selected_grouped %}
+          <div style="margin-bottom:.5rem;font-size:.72rem;color:var(--mc-primary);font-weight:600;letter-spacing:.08em;text-transform:uppercase;padding:0 .2rem;">
+            <i class="bi bi-check-circle-fill me-1"></i>已选题目 &middot; {{ selected_grouped|length }} 道
+          </div>
+          {% endif %}
+
+          {# 渲染已选题目，每次只输出一个分组卡片 #}
+          {% for item in selected_grouped %}
+            {% if item.is_new_type %}
+              {% if not forloop.first %}</tbody></table></div>{% endif %}
+          <div class="mc-form-card p-0 mb-2" style="border-left:3px solid var(--mc-primary);">
+            <div style="padding:.4rem .8rem;background:rgba(200,168,75,.06);font-size:.76rem;color:var(--mc-primary);letter-spacing:.05em;text-transform:uppercase;font-weight:600;">
+              <i class="bi bi-check-circle me-1"></i>{{ item.q.get_question_type_display }}
+              <span style="font-weight:400;opacity:.7;margin-left:.5rem;">{{ item.type_count }} 道</span>
+            </div>
+            <table class="mc-table"><tbody>
+            {% endif %}
+            <tr id="sel_q_{{ item.q.pk }}" class="q-row selected" style="background:rgba(200,168,75,.04);"
+                data-display-type="{{ item.display_content.type_label|escape }}"
+                data-display-diff="{{ item.display_content.diff_label|escape }}"
+                data-display-bank="{{ item.display_content.bank_name|escape }}"
+                data-display-content="{{ item.display_content.content|escape }}"
+                data-display-extra="{{ item.display_content.extra|escape }}"
+                data-display-has-options="{{ item.display_content.has_options|yesno:'1,0' }}"
+                data-edit-url="{% url 'quiz:question_edit' item.q.pk %}"
+                data-question-type="{{ item.q.question_type }}">
+              <td style="width:44px;">
+                <input type="checkbox" name="question_ids" value="{{ item.q.pk }}" id="sel_chk_{{ item.q.pk }}"
+                  class="q-chk" checked
+                  style="width:16px;height:16px;cursor:pointer;accent-color:var(--mc-primary);"
+                  onclick="onCheck({{ item.q.pk }}, 'sel')">
+              </td>
+              <td style="width:80px;"><span class="mc-tag" style="white-space:nowrap;">{{ item.q.get_question_type_display }}</span></td>
+              <td style="cursor:pointer;" onclick="showDetail({{ item.q.pk }}, 'sel')">
+                <span style="color:var(--mc-text);">{{ item.q.content|truncatechars:65 }}</span>
+                {% if item.q.bank %}<div><span style="font-size:.7rem;color:var(--mc-text-muted);"><i class="bi bi-archive me-1"></i>{{ item.q.bank.name }}</span></div>{% endif %}
+              </td>
+              <td style="width:60px;color:var(--mc-text-muted);font-size:.83rem;">{{ item.q.get_difficulty_display }}</td>
+              <td style="width:90px;">
+                <input type="number" name="sel_score_{{ item.q.pk }}" id="sel_score_{{ item.q.pk }}"
+                  value="{{ selected_scores|get_item:item.q.pk|default:5 }}"
+                  min="1" max="100" class="form-control score-input"
+                  style="width:72px;background:var(--mc-surface);border-color:var(--mc-border);color:var(--mc-text);padding:.3rem .5rem;"
+                  onchange="updateTotal()">
+              </td>
+            </tr>
+          {% endfor %}
+          {% if selected_grouped %}</tbody></table></div>{% endif %}
+
+          {# ── 分隔线 ── #}
+          {% if selected_grouped and unselected_grouped %}
+          <div style="text-align:center;margin:.3rem 0;font-size:.75rem;color:var(--mc-text-muted);letter-spacing:.05em;">
+            <i class="bi bi-chevron-double-down me-1"></i>以下为可选题目
+          </div>
+          {% endif %}
+
+          {# 渲染未选题目 #}
+          {% for item in unselected_grouped %}
+            {% if item.is_new_type %}
+              {% if not forloop.first %}</tbody></table></div>{% endif %}
+          <div class="mc-form-card p-0 mb-2">
+            <div style="padding:.35rem .8rem;background:var(--mc-surface);font-size:.75rem;color:var(--mc-text-muted);letter-spacing:.05em;text-transform:uppercase;">
+              <i class="bi bi-circle me-1"></i>{{ item.q.get_question_type_display }}
+            </div>
+            <table class="mc-table"><tbody>
+            {% endif %}
+            <tr id="unsel_q_{{ item.q.pk }}" class="q-row"
+                data-display-type="{{ item.display_content.type_label|escape }}"
+                data-display-diff="{{ item.display_content.diff_label|escape }}"
+                data-display-bank="{{ item.display_content.bank_name|escape }}"
+                data-display-content="{{ item.display_content.content|escape }}"
+                data-display-extra="{{ item.display_content.extra|escape }}"
+                data-display-has-options="{{ item.display_content.has_options|yesno:'1,0' }}"
+                data-edit-url="{% url 'quiz:question_edit' item.q.pk %}"
+                data-question-type="{{ item.q.question_type }}">
+              <td style="width:44px;">
+                <input type="checkbox" name="question_ids" value="{{ item.q.pk }}" id="unsel_chk_{{ item.q.pk }}"
+                  class="q-chk"
+                  style="width:16px;height:16px;cursor:pointer;accent-color:var(--mc-primary);"
+                  onclick="onCheck({{ item.q.pk }}, 'unsel')">
+              </td>
+              <td style="width:80px;"><span class="mc-tag" style="white-space:nowrap;">{{ item.q.get_question_type_display }}</span></td>
+              <td style="cursor:pointer;" onclick="showDetail({{ item.q.pk }}, 'unsel')">
+                <span style="color:var(--mc-text);">{{ item.q.content|truncatechars:65 }}</span>
+                {% if item.q.bank %}<div><span style="font-size:.7rem;color:var(--mc-text-muted);"><i class="bi bi-archive me-1"></i>{{ item.q.bank.name }}</span></div>{% endif %}
+              </td>
+              <td style="width:60px;color:var(--mc-text-muted);font-size:.83rem;">{{ item.q.get_difficulty_display }}</td>
+              <td style="width:90px;">
+                <input type="number" name="unsel_score_{{ item.q.pk }}" id="unsel_score_{{ item.q.pk }}"
+                  value="5"
+                  min="1" max="100" class="form-control score-input"
+                  style="width:72px;background:var(--mc-surface);border-color:var(--mc-border);color:var(--mc-text);padding:.3rem .5rem;"
+                  onchange="updateTotal()">
+              </td>
+            </tr>
+          {% endfor %}
+          {% if unselected_grouped %}</tbody></table></div>{% endif %}
+
+        {% endif %}
+        {# ══════════════════════════════════════════════ #}
+        {#  无题目时：显示空状态                        #}
+        {# ══════════════════════════════════════════════ #}
+        {% if not selected_grouped and not unselected_grouped %}
+        <div class="mc-form-card text-center py-5">
+          <div style="font-size:3rem;color:var(--mc-text-muted);margin-bottom:1rem;"><i class="bi bi-archive"></i></div>
+          <p style="color:var(--mc-text-muted);">当前筛选条件下暂无题目</p>
+          <a href="{% url 'quiz:bank_list' %}" class="mc-btn-primary"><i class="bi bi-plus-lg me-1"></i>去添加题目</a>
+        </div>
+        {% endif %}
+
+        {# ── 底部操作栏（始终显示） ── #}
+        <div class="d-flex gap-2 mt-3">
+          <button type="submit" class="mc-btn-primary"><i class="bi bi-save me-1"></i>保存组卷</button>
+          <a href="{% url 'quiz:exam_list' %}" class="mc-btn-outline">取消</a>
+        </div>
+
+      </div>
+    </div>
+  </form>
+</div>
+
+{# ── 题目详情弹窗 ── #}
+<div class="modal fade" id="questionDetailModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content" style="background:var(--mc-surface);border:1px solid var(--mc-border);border-radius:var(--mc-radius);">
+      <div class="modal-header" style="border-bottom:1px solid var(--mc-border);padding:1rem 1.5rem;display:flex;align-items:center;justify-content:space-between;">
+        <div style="display:flex;align-items:center;gap:.6rem;">
+          <i class="bi bi-info-circle" style="color:var(--mc-primary);font-size:1.1rem;"></i>
+          <h6 style="color:var(--mc-text);margin:0;font-weight:600;" id="modalTitle">题目详情</h6>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:center;">
+          <a id="modalEditBtn" href="#" class="mc-btn-outline" style="font-size:.8rem;padding:.25rem .7rem;text-decoration:none;">
+            <i class="bi bi-pencil me-1"></i>编辑题目
+          </a>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭" style="filter:invert(.5);"></button>
+        </div>
+      </div>
+      <div class="modal-body" id="detailBody" style="padding:1.2rem 1.5rem;color:var(--mc-text);"></div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ══════════════════════════════════════════════
+// 题目详情弹窗（从 data-* 属性读取内容）
+// ══════════════════════════════════════════════
+function showDetail(pk, section) {
+  var row = section === 'sel'
+    ? document.getElementById('sel_q_' + pk)
+    : document.getElementById('unsel_q_' + pk);
+  if (!row) return;
+
+  var qType    = row.dataset.displayType    || '';
+  var qDiff    = row.dataset.displayDiff    || '';
+  var qBank    = row.dataset.displayBank    || '';
+  var qContent = row.dataset.displayContent || '';
+  var qExtra   = row.dataset.displayExtra   || '';
+  var hasOpts   = row.dataset.displayHasOptions === '1';
+  var editUrl  = row.dataset.editUrl        || '#';
+
+  // 判断选中状态（需要找到对应的 checkbox）
+  var chkId = section === 'sel' ? 'sel_chk_' + pk : 'unsel_chk_' + pk;
+  var chkEl = document.getElementById(chkId);
+  var isSel = chkEl && chkEl.checked;
+  var scoreId = section === 'sel' ? 'sel_score_' + pk : 'unsel_score_' + pk;
+  var scoreEl = document.getElementById(scoreId);
+  var score = scoreEl ? scoreEl.value : '5';
+
+  // 状态标签
+  var statusBadge = isSel
+    ? '<span style="background:rgba(76,175,114,.15);color:var(--mc-accent);font-size:.78rem;font-weight:600;padding:.2rem .6rem;border-radius:12px;">&#10003; 已选 ' + score + ' 分</span>'
+    : '<span style="background:rgba(200,168,75,.1);color:var(--mc-text-muted);font-size:.78rem;padding:.2rem .6rem;border-radius:12px;">未选</span>';
+
+  // 难度标签
+  var diffBadge = '<span style="font-size:.8rem;color:var(--mc-text-muted);">' + qDiff + '</span>';
+
+  // 题库标签
+  var bankBadge = qBank
+    ? '<span style="font-size:.78rem;color:var(--mc-text-muted);background:var(--mc-surface);border:1px solid var(--mc-border);padding:.15rem .5rem;border-radius:12px;margin-left:.4rem;"><i class="bi bi-archive me-1"></i>' + qBank + '</span>'
+    : '';
+
+  // 头部：题型 + 难度 + 题库 + 状态
+  var header = '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem;padding-bottom:1rem;border-bottom:1px solid var(--mc-border);">' +
+    '<span class="mc-tag" style="font-weight:600;">' + qType + '</span> ' +
+    diffBadge + bankBadge +
+    '<span style="margin-left:auto;">' + statusBadge + '</span>' +
+    '</div>';
+
+  // 题目内容区
+  var contentBlock = '<div style="font-size:.95rem;line-height:1.8;white-space:pre-wrap;word-break:break-word;margin-bottom:.8rem;color:var(--mc-text);">' + qContent + '</div>';
+
+  // 客观题选项区
+  var optsBlock = qExtra
+    ? '<div style="margin-top:.5rem;">' +
+        '<div style="font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--mc-text-muted);margin-bottom:.5rem;font-weight:600;">选项</div>' +
+        qExtra +
+        '</div>'
+    : '';
+
+  document.getElementById('detailBody').innerHTML = header + contentBlock + optsBlock;
+
+  // 设置编辑按钮链接
+  var editBtn = document.getElementById('modalEditBtn');
+  if (editBtn) editBtn.href = editUrl;
+
+  // 弹出
+  var el = document.getElementById('questionDetailModal');
+  if (typeof bootstrap !== 'undefined' && bootstrap.Modal) {
+    bootstrap.Modal.getOrCreateInstance(el).show();
+  } else {
+    el.style.display = 'block';
+  }
+}
+
+// ══════════════════════════════════════════════
+// 选中状态切换
+// ══════════════════════════════════════════════
+function onCheck(pk, section) {
+  var row = section === 'sel' ? document.getElementById('sel_q_' + pk) : document.getElementById('unsel_q_' + pk);
+  var chk = section === 'sel' ? document.getElementById('sel_chk_' + pk) : document.getElementById('unsel_chk_' + pk);
+  if (!chk || !row) return;
+  if (chk.checked) {
+    row.classList.add('selected');
+    row.style.background = 'rgba(200,168,75,.04)';
+  } else {
+    row.classList.remove('selected');
+    row.style.background = '';
+  }
+  updateTotal();
+}
+
+// ══════════════════════════════════════════════
+// 统计已选数量和总分
+// ══════════════════════════════════════════════
+function updateTotal() {
+  var chks  = document.querySelectorAll('.q-chk:checked');
+  var total = 0;
+  chks.forEach(function(c) {
+    var scoreEl = null;
+    if (c.id.indexOf('sel_chk_') === 0) {
+      scoreEl = document.getElementById('sel_score_' + c.value);
+    } else if (c.id.indexOf('unsel_chk_') === 0) {
+      scoreEl = document.getElementById('unsel_score_' + c.value);
+    }
+    total += scoreEl ? (parseInt(scoreEl.value) || 0) : 0;
+  });
+  document.getElementById('selectedCount').textContent = '已选 ' + chks.length + ' 题';
+  document.getElementById('totalScore').textContent = '总分 ' + total + ' 分';
+}
+
+// ── 全选当前页 ──
+document.getElementById('selectAllBtn').addEventListener('click', function() {
+  document.querySelectorAll('.q-chk').forEach(function(c) {
+    c.checked = true;
+    if (c.id.indexOf('sel_chk_') === 0) onCheck(c.value, 'sel');
+    else onCheck(c.value, 'unsel');
+  });
+});
+
+// ── 清空已选 ──
+document.getElementById('clearAllBtn').addEventListener('click', function() {
+  document.querySelectorAll('.q-chk').forEach(function(c) {
+    c.checked = false;
+    if (c.id.indexOf('sel_chk_') === 0) onCheck(c.value, 'sel');
+    else onCheck(c.value, 'unsel');
+  });
+});
+
+// ── 页面加载时初始化统计 ──
+updateTotal();
+</script>
+{% endblock %}

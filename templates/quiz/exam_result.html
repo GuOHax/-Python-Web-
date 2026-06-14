@@ -1,0 +1,57 @@
+{% extends 'base/base.html' %}
+{% load quiz_tags %}
+{% block title %}成绩详情{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:860px;">
+  <div class="mc-form-card mb-4 text-center">
+    <h4 style="color:var(--mc-text);">{{ exam.title }} - 成绩报告</h4>
+    <div class="my-3">
+      <span style="font-size:3.5rem;font-weight:700;color:{% if record.score >= exam.pass_score %}var(--mc-accent){% else %}var(--mc-red){% endif %};font-family:var(--font-mono);">{{ record.score|floatformat:1 }}</span>
+      <span style="color:var(--mc-text-muted);font-size:1.2rem;">/ {{ exam.total_score }}分</span>
+    </div>
+    <div style="color:var(--mc-text-muted);font-size:.9rem;">
+      提交时间：{{ record.submitted_at|date:"Y-m-d H:i" }}
+      · 及格线：{{ exam.pass_score }}分
+      · {% if record.score >= exam.pass_score %}<span style="color:var(--mc-accent);"><i class="bi bi-trophy me-1"></i>通过</span>{% else %}<span style="color:var(--mc-red);">未通过</span>{% endif %}
+    </div>
+  </div>
+  <h5 style="color:var(--mc-text);margin-bottom:1rem;"><i class="bi bi-card-list me-2" style="color:var(--mc-primary);"></i>答题回顾</h5>
+  {% for ans in answers %}
+  {% with q=ans.question %}
+  <div class="mc-question-card" style="border-left:3px solid {% if ans.is_correct %}var(--mc-accent){% elif ans.is_correct == False %}var(--mc-red){% else %}var(--mc-border){% endif %};">
+    <div class="d-flex justify-content-between mb-1">
+      <div class="mc-question-num">{{ q.get_question_type_display }}</div>
+      <div style="font-family:var(--font-mono);font-size:.85rem;">
+        {% if ans.is_correct %}<span style="color:var(--mc-accent);">✓ +{{ ans.score_got|floatformat:0 }}分</span>
+        {% elif ans.is_correct == False %}<span style="color:var(--mc-red);">✗ 0分</span>
+        {% else %}<span style="color:var(--mc-text-muted);">主观题</span>{% endif %}
+      </div>
+    </div>
+    <div class="mc-question-text">{{ q.content }}</div>
+    {% if q.question_type != 'subjective' %}
+    {% for opt in q.options.all %}
+    <div class="mc-option-label {% if opt.is_correct %}correct{% elif opt.label in ans.answer_text and not opt.is_correct %}wrong{% endif %}">
+      <strong style="color:var(--mc-primary);">{{ opt.label }}</strong>
+      {{ opt.content }}
+      {% if opt.is_correct %}<span style="color:var(--mc-accent);margin-left:.5rem;">✓ 正确</span>{% endif %}
+    </div>
+    {% endfor %}
+    {% else %}
+    <div style="background:var(--mc-surface);border-radius:6px;padding:.8rem;margin-top:.5rem;font-size:.9rem;">
+      <span style="color:var(--mc-text-muted);">我的答案：</span>{{ ans.answer_text|default:"(未作答)" }}
+    </div>
+    {% endif %}
+    {% if q.explanation %}
+    <div style="background:rgba(200,168,75,.07);border-radius:6px;padding:.7rem;margin-top:.6rem;font-size:.85rem;">
+      <i class="bi bi-lightbulb me-1" style="color:var(--mc-primary);"></i><span style="color:var(--mc-text-muted);">解析：</span>{{ q.explanation }}
+    </div>
+    {% endif %}
+  </div>
+  {% endwith %}
+  {% endfor %}
+  <div class="text-center mt-4">
+    <a href="{% url 'quiz:exam_index' %}" class="mc-btn-outline">返回测验列表</a>
+    <a href="{% url 'quiz:my_exams' %}" class="mc-btn-primary ms-2">我的成绩</a>
+  </div>
+</div>
+{% endblock %}

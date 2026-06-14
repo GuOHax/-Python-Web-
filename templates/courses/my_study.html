@@ -1,0 +1,98 @@
+{% extends 'base/base.html' %}
+{% block title %}我的学习记录{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h4 style="color:var(--mc-text);margin-bottom:1.5rem;"><i class="bi bi-journal-bookmark-fill me-2" style="color:var(--mc-primary);"></i>我的学习记录</h4>
+
+  {% if records %}
+  <div class="row g-3">
+    {% for rec in records %}
+    <div class="col-12">
+      <div class="mc-card" style="display:flex;flex-direction:row;overflow:hidden;height:140px;">
+        <!-- 封面图 -->
+        <a href="{% url 'courses:course_detail' rec.course.pk %}" style="flex-shrink:0;width:200px;display:block;background:var(--mc-surface);position:relative;">
+          {% if rec.course.cover %}
+          <img src="{{ rec.course.cover.url }}" style="width:100%;height:140px;object-fit:cover;">
+          {% else %}
+          <div style="width:100%;height:140px;display:flex;align-items:center;justify-content:center;font-size:2.5rem;color:var(--mc-text-muted);">
+            <i class="bi bi-play-circle"></i>
+          </div>
+          {% endif %}
+          <!-- 视频类型角标 -->
+          <span style="position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);color:#fff;font-size:.68rem;padding:1px 7px;border-radius:10px;font-family:var(--font-mono);">
+            {% if rec.course.video_type == 'link' %}<i class="bi bi-link-45deg me-1"></i>外链{% else %}<i class="bi bi-film me-1"></i>本地{% endif %}
+          </span>
+        </a>
+
+        <!-- 内容区 -->
+        <div style="flex:1;padding:1rem 1.2rem;display:flex;flex-direction:column;justify-content:space-between;min-width:0;">
+          <div>
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;">
+              <a href="{% url 'courses:course_detail' rec.course.pk %}" style="color:var(--mc-text);text-decoration:none;font-weight:600;font-size:1rem;line-height:1.35;flex:1;" class="mc-card-title">{{ rec.course.title }}</a>
+              <a href="{% url 'courses:course_detail' rec.course.pk %}" class="mc-btn-outline" style="padding:.2rem .8rem;font-size:.8rem;flex-shrink:0;">继续学习</a>
+            </div>
+            <div style="display:flex;align-items:center;gap:.8rem;margin-top:.4rem;flex-wrap:wrap;">
+              <span style="color:var(--mc-text-muted);font-size:.82rem;">
+                <i class="bi bi-person-circle me-1"></i>{{ rec.course.teacher.first_name|default:rec.course.teacher.username }}
+              </span>
+              {% if rec.course.category %}
+              <span class="mc-tag" style="font-size:.72rem;">{{ rec.course.category.name }}</span>
+              {% endif %}
+              {% if rec.course.chapter %}
+              <span style="color:var(--mc-text-muted);font-size:.78rem;"><i class="bi bi-collection me-1"></i>{{ rec.course.chapter }}</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <!-- 进度与时长 -->
+          <div style="display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;">
+            <div style="flex:1;min-width:120px;">
+              {% if rec.course.duration > 0 %}
+                {% widthratio rec.watch_duration rec.course.duration 100 as pct %}
+                <div style="display:flex;align-items:center;gap:.5rem;">
+                  <div style="flex:1;background:var(--mc-border);border-radius:4px;height:5px;">
+                    <div style="width:{% if pct %}{{ pct }}{% else %}0{% endif %}%;background:{% if pct|add:0 >= 90 %}var(--mc-accent){% else %}var(--mc-primary){% endif %};border-radius:4px;height:5px;max-width:100%;transition:width .3s;"></div>
+                  </div>
+                  {% if pct|add:0 >= 90 %}
+                    <span style="font-size:.78rem;color:var(--mc-accent);white-space:nowrap;"><i class="bi bi-check-circle-fill me-1"></i>已完成</span>
+                  {% else %}
+                    <span style="font-family:var(--font-mono);font-size:.78rem;color:var(--mc-primary);white-space:nowrap;">{% if pct %}{{ pct }}{% else %}0{% endif %}%</span>
+                  {% endif %}
+                </div>
+              {% else %}
+                <span style="color:var(--mc-accent);font-size:.82rem;"><i class="bi bi-check-circle-fill me-1"></i>已观看</span>
+              {% endif %}
+            </div>
+            <div style="color:var(--mc-text-muted);font-size:.8rem;white-space:nowrap;">
+              <i class="bi bi-clock me-1"></i>
+              {% if rec.watch_duration > 0 %}{{ rec.get_watch_duration_display }}{% else %}记录中...{% endif %}
+            </div>
+            <div style="color:var(--mc-text-muted);font-size:.78rem;white-space:nowrap;">
+              <i class="bi bi-calendar3 me-1"></i>{{ rec.last_study_time|date:"m-d H:i" }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if records.has_other_pages %}
+  <nav class="mt-4 mc-page">
+    <ul class="pagination justify-content-center">
+      {% if records.has_previous %}<li class="page-item"><a class="page-link" href="?page={{ records.previous_page_number }}">上一页</a></li>{% endif %}
+      <li class="page-item disabled"><span class="page-link">第 {{ records.number }} / {{ records.paginator.num_pages }} 页</span></li>
+      {% if records.has_next %}<li class="page-item"><a class="page-link" href="?page={{ records.next_page_number }}">下一页</a></li>{% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+
+  {% else %}
+  <div class="mc-form-card text-center py-5">
+    <div style="font-size:3.5rem;color:var(--mc-text-muted);margin-bottom:1rem;"><i class="bi bi-journal-x"></i></div>
+    <p style="color:var(--mc-text-muted);">暂无学习记录</p>
+    <a href="{% url 'courses:course_list' %}" class="mc-btn-primary"><i class="bi bi-collection-play me-1"></i>去微课广场</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

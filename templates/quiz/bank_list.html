@@ -1,0 +1,83 @@
+{% extends 'base/base.html' %}
+{% block title %}题库管理{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <h4 style="color:var(--mc-text);"><i class="bi bi-archive me-2" style="color:var(--mc-primary);"></i>题库管理</h4>
+    <a href="{% url 'quiz:bank_create' %}" class="mc-btn-primary"><i class="bi bi-plus-lg me-1"></i>新建题库</a>
+  </div>
+
+  <div class="row g-3">
+    <!-- 左侧课程筛选 -->
+    <div class="col-lg-3">
+      <div class="mc-sidebar">
+        <div class="mc-sidebar-title"><i class="bi bi-collection-play me-1"></i>按课程筛选</div>
+        <a href="?"
+           class="d-block px-2 py-2 mb-1 text-decoration-none"
+           style="border-radius:6px;font-size:.88rem;{% if not course_id %}background:rgba(200,168,75,.1);color:var(--mc-primary);{% else %}color:var(--mc-text-muted);{% endif %}">
+          <i class="bi bi-grid me-1"></i>全部题库
+        </a>
+        <a href="?course=0"
+           class="d-block px-2 py-2 mb-1 text-decoration-none"
+           style="border-radius:6px;font-size:.88rem;{% if course_id == '0' %}background:rgba(200,168,75,.1);color:var(--mc-primary);{% else %}color:var(--mc-text-muted);{% endif %}">
+          <i class="bi bi-question-circle me-1"></i>未关联课程
+        </a>
+        <hr style="border-color:var(--mc-border);margin:.5rem 0;">
+        {% for c in teacher_courses %}
+        <a href="?course={{ c.pk }}"
+           class="d-block px-2 py-2 mb-1 text-decoration-none"
+           style="border-radius:6px;font-size:.85rem;line-height:1.4;{% if course_id|stringformat:'s' == c.pk|stringformat:'s' %}background:rgba(200,168,75,.1);color:var(--mc-primary);{% else %}color:var(--mc-text-muted);{% endif %}">
+          <i class="bi bi-play-circle me-1"></i>{{ c.title|truncatechars:26 }}
+        </a>
+        {% empty %}
+        <div style="color:var(--mc-text-muted);font-size:.82rem;">暂无微课</div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- 右侧题库列表 -->
+    <div class="col-lg-9">
+      {% if banks %}
+      <div class="row g-3">
+        {% for bank in banks %}
+        <div class="col-md-6">
+          <div class="mc-card" style="height:100%;display:flex;flex-direction:column;">
+            <div style="flex:1;">
+              <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem;margin-bottom:.5rem;">
+                <a href="{% url 'quiz:bank_detail' bank.pk %}" style="color:var(--mc-text);text-decoration:none;font-weight:600;font-size:.98rem;flex:1;">
+                  <i class="bi bi-archive me-1" style="color:var(--mc-primary);"></i>{{ bank.name }}
+                </a>
+                <span style="background:rgba(200,168,75,.12);color:var(--mc-primary);font-size:.75rem;padding:2px 8px;border-radius:10px;font-family:var(--font-mono);white-space:nowrap;">
+                  {{ bank.question_count }} 题
+                </span>
+              </div>
+              {% if bank.related_course %}
+              <div style="margin-bottom:.4rem;">
+                <span class="mc-tag" style="font-size:.72rem;"><i class="bi bi-play-circle me-1"></i>{{ bank.related_course.title|truncatechars:24 }}</span>
+              </div>
+              {% endif %}
+              {% if bank.description %}
+              <p style="color:var(--mc-text-muted);font-size:.82rem;margin:0;line-height:1.5;">{{ bank.description|truncatechars:60 }}</p>
+              {% endif %}
+            </div>
+            <div style="display:flex;gap:.5rem;margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--mc-border);">
+              <a href="{% url 'quiz:bank_detail' bank.pk %}" class="mc-btn-primary" style="padding:.25rem .8rem;font-size:.8rem;flex:1;text-align:center;"><i class="bi bi-eye me-1"></i>查看题目</a>
+              <a href="{% url 'quiz:question_create' %}?bank={{ bank.pk }}" class="mc-btn-outline" style="padding:.25rem .8rem;font-size:.8rem;"><i class="bi bi-plus-lg"></i></a>
+              <a href="{% url 'quiz:bank_edit' bank.pk %}" class="mc-btn-outline" style="padding:.25rem .8rem;font-size:.8rem;"><i class="bi bi-pencil"></i></a>
+              <a href="{% url 'quiz:bank_delete' bank.pk %}" class="mc-btn-outline" style="padding:.25rem .8rem;font-size:.8rem;border-color:var(--mc-red);color:var(--mc-red);" onclick="return confirm('确认删除题库「{{ bank.name }}」？题库内的题目将不会被删除。')"><i class="bi bi-trash"></i></a>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="mc-form-card text-center py-5">
+        <div style="font-size:3rem;color:var(--mc-text-muted);margin-bottom:1rem;"><i class="bi bi-archive"></i></div>
+        <p style="color:var(--mc-text-muted);">暂无题库，先创建一个题库再添加题目</p>
+        <a href="{% url 'quiz:bank_create' %}" class="mc-btn-primary"><i class="bi bi-plus-lg me-1"></i>新建题库</a>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

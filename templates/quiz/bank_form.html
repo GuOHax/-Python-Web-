@@ -1,0 +1,29 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ action }}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:600px;">
+  <div class="d-flex align-items-center gap-3 mb-4">
+    <div style="width:40px;height:40px;background:rgba(200,168,75,.12);border-radius:10px;display:flex;align-items:center;justify-content:center;">
+      <i class="bi bi-archive-fill" style="color:var(--mc-primary);font-size:1.1rem;"></i>
+    </div>
+    <h4 style="color:var(--mc-text);margin:0;">{{ action }}</h4>
+  </div>
+  <form method="post" class="mc-form-card">
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="mb-3">
+      <label class="form-label" style="color:var(--mc-text-muted);font-size:.85rem;">
+        {{ field.label }}{% if field.field.required %} <span style="color:var(--mc-red);">*</span>{% endif %}
+      </label>
+      {{ field }}
+      {% if field.help_text %}<div class="form-text" style="color:var(--mc-text-muted);">{{ field.help_text }}</div>{% endif %}
+      {% for err in field.errors %}<div class="text-danger" style="font-size:.82rem;margin-top:.3rem;">{{ err }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+    <div class="d-flex gap-2 mt-3">
+      <button type="submit" class="mc-btn-primary"><i class="bi bi-check-lg me-1"></i>保存</button>
+      <a href="{% url 'quiz:bank_list' %}" class="mc-btn-outline">取消</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

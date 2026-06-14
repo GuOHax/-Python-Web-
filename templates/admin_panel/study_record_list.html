@@ -1,0 +1,110 @@
+{% extends 'base/base.html' %}
+{% block title %}学习记录管理{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <!-- 页头 -->
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1.8rem;">
+    <div style="display:flex;align-items:center;gap:1rem;">
+      <div style="width:44px;height:44px;background:rgba(200,168,75,.12);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+        <i class="bi bi-journal-bookmark-fill" style="color:var(--mc-primary);font-size:1.2rem;"></i>
+      </div>
+      <div>
+        <h4 style="color:var(--mc-text);margin:0;">学习记录管理</h4>
+        <p style="color:var(--mc-text-muted);font-size:.83rem;margin:0;">共 {{ total }} 条记录</p>
+      </div>
+    </div>
+    <a href="{% url 'admin_panel:dashboard' %}" class="mc-btn-outline" style="font-size:.85rem;"><i class="bi bi-arrow-left me-1"></i>返回控制台</a>
+  </div>
+
+  <!-- 搜索栏 -->
+  <form method="get" class="mc-form-card mb-3" style="padding:1rem 1.2rem;">
+    <div class="row g-2 align-items-end">
+      <div class="col-md-4">
+        <label style="font-size:.82rem;color:var(--mc-text-muted);display:block;margin-bottom:.3rem;"><i class="bi bi-person me-1"></i>按学生搜索</label>
+        <input type="text" name="user" value="{{ search_user }}" class="form-control" placeholder="输入用户名或姓名">
+      </div>
+      <div class="col-md-4">
+        <label style="font-size:.82rem;color:var(--mc-text-muted);display:block;margin-bottom:.3rem;"><i class="bi bi-collection-play me-1"></i>按课程搜索</label>
+        <input type="text" name="course" value="{{ search_course }}" class="form-control" placeholder="输入课程名称">
+      </div>
+      <div class="col-md-4 d-flex gap-2">
+        <button type="submit" class="mc-btn-primary" style="padding:.5rem 1.2rem;"><i class="bi bi-search me-1"></i>搜索</button>
+        <a href="{% url 'admin_panel:study_record_list' %}" class="mc-btn-outline" style="padding:.5rem 1rem;">重置</a>
+      </div>
+    </div>
+  </form>
+
+  <!-- 记录列表 -->
+  <div class="mc-form-card p-0">
+    <table class="mc-table">
+      <thead>
+        <tr>
+          <th>学生</th>
+          <th>课程名称</th>
+          <th style="width:120px;">观看进度</th>
+          <th style="width:100px;">累计时长</th>
+          <th style="width:130px;">最近学习</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for rec in records %}
+      <tr>
+        <td>
+          <div style="display:flex;align-items:center;gap:.6rem;">
+            <div style="width:32px;height:32px;border-radius:50%;background:rgba(200,168,75,.15);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+              <i class="bi bi-person" style="color:var(--mc-primary);font-size:.9rem;"></i>
+            </div>
+            <div>
+              <div style="color:var(--mc-text);font-size:.88rem;">{{ rec.student.username }}</div>
+              <div style="color:var(--mc-text-muted);font-size:.75rem;">{{ rec.student.get_role_display }}</div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <a href="{% url 'courses:course_detail' rec.course.pk %}" style="color:var(--mc-text);text-decoration:none;font-size:.88rem;">
+            {{ rec.course.title|truncatechars:40 }}
+          </a>
+          {% if rec.course.category %}
+          <div><span class="mc-tag" style="font-size:.68rem;">{{ rec.course.category.name }}</span></div>
+          {% endif %}
+        </td>
+        <td>
+          {% if rec.course.duration > 0 %}
+            {% widthratio rec.watch_duration rec.course.duration 100 as pct %}
+            <div style="display:flex;align-items:center;gap:.5rem;">
+              <div style="flex:1;background:var(--mc-border);border-radius:3px;height:5px;">
+                <div style="width:{% if pct %}{{ pct }}{% else %}0{% endif %}%;background:{% if pct|add:0 >= 90 %}var(--mc-accent){% else %}var(--mc-primary){% endif %};border-radius:3px;height:5px;max-width:100%;"></div>
+              </div>
+              <span style="font-family:var(--font-mono);font-size:.75rem;color:{% if pct|add:0 >= 90 %}var(--mc-accent){% else %}var(--mc-primary){% endif %};white-space:nowrap;">
+                {% if pct %}{{ pct }}{% else %}0{% endif %}%
+              </span>
+            </div>
+          {% else %}
+            <span style="color:var(--mc-accent);font-size:.82rem;"><i class="bi bi-check-circle-fill me-1"></i>已观看</span>
+          {% endif %}
+        </td>
+        <td style="color:var(--mc-text-muted);font-size:.82rem;font-family:var(--font-mono);">
+          {% if rec.watch_duration > 0 %}
+            {{ rec.get_watch_duration_display }}
+          {% else %}
+            <span style="color:var(--mc-border);">—</span>
+          {% endif %}
+        </td>
+        <td style="color:var(--mc-text-muted);font-size:.8rem;">{{ rec.last_study_time|date:"m-d H:i" }}</td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5" class="text-center py-5" style="color:var(--mc-text-muted);">暂无学习记录</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if records.has_other_pages %}
+  <nav class="mt-3"><ul class="pagination mc-page justify-content-center">
+    {% if records.has_previous %}<li class="page-item"><a class="page-link" href="?user={{ search_user }}&course={{ search_course }}&page={{ records.previous_page_number }}">上一页</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">{{ records.number }}/{{ records.paginator.num_pages }}</span></li>
+    {% if records.has_next %}<li class="page-item"><a class="page-link" href="?user={{ search_user }}&course={{ search_course }}&page={{ records.next_page_number }}">下一页</a></li>{% endif %}
+  </ul></nav>
+  {% endif %}
+</div>
+{% endblock %}

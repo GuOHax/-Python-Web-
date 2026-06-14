@@ -1,0 +1,22 @@
+{% extends 'base/base.html' %}
+{% block title %}{{ action }}{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:520px;">
+  <h4 style="color:var(--mc-text);margin-bottom:1.5rem;"><i class="bi bi-grid me-2" style="color:var(--mc-primary);"></i>{{ action }}</h4>
+  <form method="post" class="mc-form-card">
+    {% csrf_token %}
+    <div class="mb-3"><label class="form-label">分类名称 <span style="color:var(--mc-red);">*</span></label>
+      <input type="text" name="name" class="form-control" required value="{{ category.name|default:'' }}"></div>
+    <div class="mb-3"><label class="form-label">图标类名</label>
+      <input type="text" name="icon" class="form-control" value="{{ category.icon|default:'bi-collection' }}" placeholder="Bootstrap Icons 类名，如 bi-code-slash"></div>
+    <div class="mb-3"><label class="form-label">描述</label>
+      <textarea name="description" rows="2" class="form-control">{{ category.description|default:'' }}</textarea></div>
+    <div class="mb-3"><label class="form-label">排序值（数字越小越靠前）</label>
+      <input type="number" name="sort_order" class="form-control" value="{{ category.sort_order|default:0 }}"></div>
+    <div class="d-flex gap-2">
+      <button type="submit" class="mc-btn-primary">保存</button>
+      <a href="{% url 'admin_panel:category_list' %}" class="mc-btn-outline">取消</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

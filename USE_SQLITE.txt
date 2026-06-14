@@ -1,0 +1,19 @@
+"""
+快速启动配置 - 使用SQLite（无需MySQL，适合开发测试）
+将此文件内容复制替换 microcourse_system/settings.py 中的 DATABASES 配置
+或直接修改 settings.py 取消注释 SQLite 那段
+"""
+
+# 在 settings.py 中将 DATABASES 替换为：
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.sqlite3',
+#         'NAME': BASE_DIR / 'db.sqlite3',
+#     }
+# }
+
+# 然后运行:
+# python manage.py makemigrations
+# python manage.py migrate
+# python init_data.py
+# python manage.py runserver

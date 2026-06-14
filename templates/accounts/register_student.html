@@ -1,0 +1,28 @@
+{% extends 'base/base.html' %}
+{% block title %}学生注册{% endblock %}
+{% block content %}
+<div class="container py-5" style="max-width:480px;">
+  <div class="text-center mb-4">
+    <i class="bi bi-mortarboard-fill" style="font-size:3rem;color:var(--mc-accent);"></i>
+    <h3 style="color:var(--mc-text);margin-top:.8rem;">学生注册</h3>
+    <p style="color:var(--mc-text-muted);">创建账号，开启学习之旅</p>
+  </div>
+  <div class="mc-form-card">
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+      <div class="mb-3">
+        <label class="form-label">{{ field.label }}{% if field.field.required %} <span style="color:var(--mc-red);">*</span>{% endif %}</label>
+        {{ field }}
+        {% for err in field.errors %}<div class="text-danger" style="font-size:.83rem;">{{ err }}</div>{% endfor %}
+      </div>
+      {% endfor %}
+      <button type="submit" class="mc-btn-primary w-100"><i class="bi bi-person-plus me-1"></i>注册</button>
+    </form>
+    <div class="text-center mt-3" style="color:var(--mc-text-muted);font-size:.88rem;">
+      已有账号？<a href="{% url 'accounts:login' %}" style="color:var(--mc-primary);">立即登录</a>
+      · <a href="{% url 'accounts:register_teacher' %}" style="color:var(--mc-primary);">教师注册</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

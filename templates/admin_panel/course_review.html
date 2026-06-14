@@ -1,0 +1,55 @@
+{% extends 'base/base.html' %}
+{% block title %}审核微课{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:760px;">
+  <h4 style="color:var(--mc-text);margin-bottom:1.5rem;"><i class="bi bi-check2-square me-2" style="color:var(--mc-primary);"></i>微课审核</h4>
+  <div class="mc-form-card mb-4">
+    <h5 style="color:var(--mc-text);">{{ course.title }}</h5>
+    <div class="d-flex gap-2 mb-2">
+      {% if course.category %}<span class="mc-tag">{{ course.category.name }}</span>{% endif %}
+      <span class="mc-status mc-status-{{ course.status }}">{{ course.get_status_display }}</span>
+    </div>
+    <div style="color:var(--mc-text-muted);font-size:.88rem;">
+      <i class="bi bi-person me-1"></i>教师：{{ course.teacher.username }}
+      <span class="ms-3"><i class="bi bi-calendar me-1"></i>{{ course.created_at|date:"Y-m-d" }}</span>
+    </div>
+    <p style="color:var(--mc-text);margin-top:1rem;white-space:pre-line;">{{ course.description }}</p>
+    {% for tag in course.get_tags_list %}<span class="mc-tag">{{ tag }}</span>{% endfor %}
+    {% if course.video_file %}
+    <div class="mt-3"><a href="{{ course.video_file.url }}" target="_blank" class="mc-btn-outline" style="font-size:.85rem;"><i class="bi bi-play me-1"></i>预览视频</a></div>
+    {% elif course.video_url %}
+    <div class="mt-3"><a href="{{ course.video_url }}" target="_blank" class="mc-btn-outline" style="font-size:.85rem;"><i class="bi bi-link me-1"></i>查看链接</a></div>
+    {% endif %}
+    {% if course.review_comment %}
+    <div style="background:rgba(224,85,85,.08);border:1px solid var(--mc-red);border-radius:6px;padding:.7rem;margin-top:1rem;font-size:.88rem;">
+      <i class="bi bi-exclamation-triangle me-1" style="color:var(--mc-red);"></i>历史审核意见：{{ course.review_comment }}
+    </div>
+    {% endif %}
+  </div>
+  {% if course.status == 'pending' %}
+  <div class="mc-form-card">
+    <h6 style="color:var(--mc-text);margin-bottom:1rem;">审核操作</h6>
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label">审核结果 <span style="color:var(--mc-red);">*</span></label>
+        <div class="d-flex gap-3">
+          <label class="mc-option-label"><input type="radio" name="action" value="approve" required> <span style="color:var(--mc-accent);">通过审核</span></label>
+          <label class="mc-option-label"><input type="radio" name="action" value="reject"> <span style="color:var(--mc-red);">驳回</span></label>
+        </div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">审核意见（驳回时必填）</label>
+        <textarea name="comment" rows="3" class="form-control" placeholder="填写审核意见..."></textarea>
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="mc-btn-primary">提交审核</button>
+        <a href="{% url 'admin_panel:course_review_list' %}" class="mc-btn-outline">返回列表</a>
+      </div>
+    </form>
+  </div>
+  {% else %}
+  <a href="{% url 'admin_panel:course_review_list' %}" class="mc-btn-outline">返回列表</a>
+  {% endif %}
+</div>
+{% endblock %}
